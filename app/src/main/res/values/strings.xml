@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TriLink</string>
+    <string name="app_name">Frequentum</string>
 
-    <string name="p0_title">TriLink 核心链路</string>
+    <string name="p0_title">Frequentum 核心链路</string>
     <string name="p0_subtitle">Phase 0：Rust ↔ Kotlin 连通性验证</string>
     <string name="p0_core_version">Rust 核心版本：%1$s</string>
     <string name="p0_loading">正在加载核心组件…</string>

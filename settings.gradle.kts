@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TriLink"
+rootProject.name = "Frequentum"
 include(":app")

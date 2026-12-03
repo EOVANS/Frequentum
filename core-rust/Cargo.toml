@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = [
+    "trilink-core",
+    "trilink-radio",
+    "trilink-ndef",
+    "trilink-store",
+    "uniffi-bindgen",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+
+[workspace.dependencies]
+uniffi = "0.32.2"
+thiserror = "2.0.21"

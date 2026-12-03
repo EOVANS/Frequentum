@@ -10,17 +10,17 @@
 **目标**：空壳 App 能在真机跑起来，Rust↔Kotlin 链路打通，CI 与门禁就位。
 
 任务：
-- [ ] Gradle 多模块骨架：`app` + version catalog（`gradle/libs.versions.toml`，与 AI_RULES R1 同步）；AGP 9 内置 Kotlin（不 apply kotlin-android）。
-- [ ] `compileSdk { version = release(37) { minorApiLevel = 1 } }`；targetSdk 36；minSdk 29。
-- [ ] Rust workspace：`core-rust/{trilink-core,trilink-radio,trilink-ndef,trilink-store}`；`rust-toolchain.toml` 锁 1.100.1 / edition 2024。
-- [ ] UniFFI 0.32 hello world：Rust 导出 `coreVersion(): string` 与一个故意抛错的 `demoError()`；Gradle Exec 任务调 `uniffi-bindgen` 生成 Kotlin 绑定（模式参考 UniFFI 官方 Gradle 集成文档）。
-- [ ] `cargo-ndk` 构建 `arm64-v8a` + `x86_64`，产物进 `jniLibs`；R8 keep 规则（JNA + 生成绑定）。
-- [ ] 16KB 对齐检查脚本（`llvm-readelf`）接入构建。
-- [ ] CI（GitHub Actions）：R7 门禁全量。
-- [ ] 回填 AI_RULES R1.2 全部"待锁定"版本。
-- [ ] `Application` 中 `System.loadLibrary` 封装 + 加载失败 → `CORE_LIBRARY_LOAD_FAILED` 错误态（契约先行）。
+- [x] Gradle 多模块骨架：`app` + version catalog（`gradle/libs.versions.toml`，与 AI_RULES R1 同步）；AGP 9 内置 Kotlin（不 apply kotlin-android）。
+- [x] `compileSdk { version = release(37) { minorApiLevel = 1 } }`；targetSdk 36；minSdk 29。
+- [x] Rust workspace：`core-rust/{trilink-core,trilink-radio,trilink-ndef,trilink-store}`；`rust-toolchain.toml` 锁 1.100.1 / edition 2024。
+- [x] UniFFI 0.32 hello world：Rust 导出 `coreVersion(): string` 与一个故意抛错的 `demoError()`；Gradle Exec 任务调 `uniffi-bindgen` 生成 Kotlin 绑定（模式参考 UniFFI 官方 Gradle 集成文档）。
+- [x] `cargo-ndk` 构建 `arm64-v8a` + `x86_64`，产物进 `jniLibs`；R8 keep 规则（JNA + 生成绑定）。
+- [x] 16KB 对齐检查脚本（`llvm-readelf`）接入构建。
+- [x] CI（GitHub Actions）：R7 门禁全量。
+- [x] 回填 AI_RULES R1.2 全部"待锁定"版本。
+- [x] `Application` 中 `System.loadLibrary` 封装 + 加载失败 → `CORE_LIBRARY_LOAD_FAILED` 错误态（契约先行）。
 
-验收：`assembleDebug` 产出 APK；真机显示 Rust 返回的版本号；`demoError()` 走契约映射显示错误卡片；CI 绿。
+验收：`assembleDebug` 产出 APK ✅；`demoError()` 走契约映射显示错误卡片 ✅（代码与单测）；真机显示 Rust 返回的版本号 ⏳（待真机）；CI 绿 ⏳（workflow 已落地，待远端首次运行）。
 测试：Rust 单测跑通；FFI 往返 instrumentation 冒烟。
 风险：AGP 9 + UniFFI 生成任务接线（参考 uniffi-starter）；Gradle 兼容版本以官方表为准。
 

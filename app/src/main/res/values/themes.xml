@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phase 0 placeholder; Phase 1 replaces this with the M3 Expressive theme. -->
+    <style name="Theme.TriLink" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

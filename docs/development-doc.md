@@ -165,6 +165,7 @@ pub fn ndef_encode_uri(uri: String) -> Result<Vec<u8>, CoreError>;
 | `BLUETOOTH_SCAN` | 运行时（31+） | `usesPermissionFlags="neverForLocation"` | BLE 扫描 |
 | `BLUETOOTH_CONNECT` | 运行时（31+） | — | 已配对/已连接/GATT |
 | `ACCESS_FINE_LOCATION` | 运行时 | **不设 maxSdkVersion**（Wi-Fi 扫描全版本需要；29–30 BLE 也需要） | Wi-Fi 扫描、旧版 BLE |
+| `ACCESS_COARSE_LOCATION` | 运行时 | 与 FINE 同时声明（Android 12+ 系统要求成对申请，用户可仅授予 COARSE） | 定位权限申请兼容 |
 | `NEARBY_WIFI_DEVICES` | 运行时（33+） | `neverForLocation` | Wi-Fi 连接信息 |
 | `NFC` | 普通 | — | 全部 NFC 功能 |
 | `POST_NOTIFICATIONS` | 运行时（33+） | — | 扫描会话/写入进度通知 |
@@ -247,7 +248,7 @@ favorite(kind, addr, label, created_at)
 
 ## 9. 构建与发布
 
-- Rust：`cargo ndk --platform 29 -t arm64-v8a -t x86_64 -o app/src/main/jniLibs build --release`（Gradle Exec 接线，P0）。
+- Rust：`cargo ndk --platform 29 -t arm64-v8a -t x86_64 -o app/build/rustJniLibs build`（Gradle Exec `cargoNdkDebug` 接线，P0；构建目录不入库，经 `jniLibs.directories` 挂载）。
 - 16KB：NDK r28c 默认对齐；CI `llvm-readelf -l` 校验 LOAD 段 `0x4000`（Google Play：**2027-02-01** 起，targetSdk 35+ 的 64 位应用更新必须支持 16KB 页）。
 - R8：keep JNA / UniFFI 绑定 / native 方法宿主；`-processkotlinnullchecks` 的默认行为以 AGP 9 官方 release notes 为准，P7 发布前复核。
 - 发布：AAB；签名与许可 P7 定；版本策略 `0.x` 至 P7 验收后转 `1.0`。

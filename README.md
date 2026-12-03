@@ -6,7 +6,7 @@
 - 底层：Rust（协议解析 / 信道计算 / NDEF 编解码 / 本地存储），经 UniFFI 生成 Kotlin 绑定
 - 隐私：无 `INTERNET` 权限，数据只存本机
 
-> 当前状态：**文档基线已建立，代码未开始（Phase 0 待启动）**。所有开发必须遵循 `AI_RULES.md` 与 `spec.md`。
+> 当前状态：**Phase 0 代码完成，本地门禁全绿（assembleDebug / lint / 单测 / Rust clippy+test / 16KB），待真机与远端 CI 验收**。所有开发必须遵循 `AI_RULES.md` 与 `spec.md`。
 
 ## 文档导航
 
@@ -38,7 +38,16 @@ trilink/
 
 ## 快速开始
 
-Phase 0 完成后在此补充构建命令。预期流程：`rustup` 按 `rust-toolchain.toml` 安装工具链 → `cargo-ndk` 编译 `.so` → Gradle `assembleDebug`。
+前置：JDK 21、Android SDK `platforms;android-37.1` + `build-tools;36.0.0`、NDK `28.2.13676358`、Rust 1.100.1（`rust-toolchain.toml` 会在首次 cargo 命令时安装）。
+
+```bash
+cp local.properties.example local.properties   # 填入 sdk.dir
+./gradlew assembleDebug                        # 产物：app/build/outputs/apk/debug/app-debug.apk
+```
+
+- Rust 侧独立验证：`cd core-rust && cargo test`
+- NDK 路径解析顺序：`ANDROID_NDK_HOME` → `local.properties` 的 `sdk.dir/ndk/28.2.13676358` → `ANDROID_HOME/ndk/28.2.13676358`
+- Gradle 任务 `cargoHostBuild` → `generateUniffiBindings` → `cargoNdkDebug` 已接入 `preBuild`，无需手动生成绑定。
 
 ## 许可
 

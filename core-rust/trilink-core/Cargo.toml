@@ -1,0 +1,13 @@
+[package]
+name = "trilink-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "trilink_core"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+uniffi.workspace = true
+thiserror.workspace = true

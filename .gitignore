@@ -1,0 +1,20 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Rust
+core-rust/target/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Logs / local tooling
+*.log

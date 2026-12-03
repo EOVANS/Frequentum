@@ -55,6 +55,7 @@ data class TriLinkError(
     val recoverable: Boolean,
     val action: RecoveryAction,
     val debugDetail: String? = null, // 仅本地日志，绝不上屏
+    val formatArgs: List<Any> = emptyList(), // 文案占位参数（如容量字节数），不承载调试堆栈
 )
 
 sealed interface RecoveryAction {

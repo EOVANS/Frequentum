@@ -9,10 +9,14 @@ members = [
 ]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.100.1"
 
 [workspace.dependencies]
 uniffi = "0.32.2"
 thiserror = "2.0.21"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+trilink-radio = { path = "trilink-radio" }
+trilink-ndef = { path = "trilink-ndef" }
+trilink-store = { path = "trilink-store" }

@@ -11,3 +11,6 @@ crate-type = ["cdylib", "lib"]
 [dependencies]
 uniffi.workspace = true
 thiserror.workspace = true
+trilink-radio.workspace = true
+trilink-ndef.workspace = true
+trilink-store.workspace = true

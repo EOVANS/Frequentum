@@ -18,3 +18,7 @@ core-rust/target/
 
 # Logs / local tooling
 *.log
+
+# Signing material (never commit)
+.signing/
+keystore.properties

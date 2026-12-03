@@ -574,7 +574,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "trilink-core"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "thiserror",
  "uniffi",
@@ -582,19 +582,19 @@ dependencies = [
 
 [[package]]
 name = "trilink-ndef"
-version = "0.1.0"
+version = "0.0.1"
 
 [[package]]
 name = "trilink-radio"
-version = "0.1.0"
+version = "0.0.1"
 
 [[package]]
 name = "trilink-store"
-version = "0.1.0"
+version = "0.0.1"
 
 [[package]]
 name = "trilink-uniffi-bindgen"
-version = "0.1.0"
+version = "0.0.1"
 dependencies = [
  "uniffi",
 ]

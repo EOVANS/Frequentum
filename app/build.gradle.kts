@@ -154,7 +154,12 @@ android {
 
     lint {
         // R1 pins targetSdk 36 and dependency versions; upgrades go through a devlog proposal.
-        disable += setOf("OldTargetApi", "AndroidGradlePluginVersion", "NewerVersionAvailable")
+        disable += setOf(
+            "OldTargetApi",
+            "AndroidGradlePluginVersion",
+            "NewerVersionAvailable",
+            "GradleDependency",
+        )
         warningsAsErrors = true
     }
 }

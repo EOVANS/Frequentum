@@ -1,4 +1,4 @@
-# TriLink
+# Frequentum
 
 **Android 无线设备透视工具**：查看蓝牙（BLE / 已配对 / 已连接）、Wi-Fi（当前连接 + 周边 AP）、NFC 标签信息，并支持 NFC 标签的 NDEF 写入与擦除。
 

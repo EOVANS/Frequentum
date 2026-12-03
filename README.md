@@ -6,7 +6,7 @@
 - 底层：Rust（协议解析 / 信道计算 / NDEF 编解码 / 本地存储），经 UniFFI 生成 Kotlin 绑定
 - 隐私：无 `INTERNET` 权限，数据只存本机
 
-> 当前状态：**Phase 0 代码完成，本地门禁全绿（assembleDebug / lint / 单测 / Rust clippy+test / 16KB），待真机与远端 CI 验收**。所有开发必须遵循 `AI_RULES.md` 与 `spec.md`。
+> 当前状态：**P1–P6 功能已落地（设计系统、蓝牙、Wi-Fi、NFC 读/写/擦除、Rust SQLite 历史与 SAF 导出），本地门禁全绿（assembleDebug / lint / 单测 / ktlint / Rust clippy+test / 16KB / 无 INTERNET），待真机矩阵与 P7 打磨验收**。详见 `docs/devlog/2026-12-04-p1-p6-feature-complete.md`。所有开发必须遵循 `AI_RULES.md` 与 `spec.md`。
 
 ## 文档导航
 

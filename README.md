@@ -24,13 +24,18 @@ Frequentum 是一个 Android 无线工具，用来查看附近的蓝牙设备、
 
 扫描结果和历史记录保存在设备上。应用不申请联网权限。
 
-## 下载
+## 下载 🌎
 
 从 [GitHub Releases](https://github.com/EOVANS/frequentum/releases/latest) 下载 APK。支持 Android 10 及以上版本。
 
-1.0 更换了签名，无法覆盖安装旧版 Beta。请先导出需要保留的数据，再卸载 Beta 并安装 1.0。
+❗注意：1.0 更换了签名，无法覆盖安装旧版 Beta。请先导出需要保留的数据，再卸载 Beta 并安装 1.0。
 
-## 从源码构建
+## 加速下载 🌏
+中国大陆用户可点击下方图标加速下载 ✈️
+
+[![Download with GitHub Boost](https://gh.absinthe.life/badge.svg?file=Frequentum-1.0.apk&source=https%3A%2F%2Fgithub.com%2FEOVANS%2FFrequentum%2Freleases%2Fdownload%2Fv1.0.0%2FFrequentum-1.0.apk)](https://gh.absinthe.life/github.com/EOVANS/Frequentum/releases/download/v1.0.0/Frequentum-1.0.apk)
+
+## 从源码构建 🤖
 
 准备 JDK 21、Android SDK 37.1、Build Tools 36.0.0、NDK 28.2.13676358、Rust 1.100.1 和 `cargo-ndk`。在 `local.properties` 中配置 `sdk.dir`，然后运行 `./gradlew assembleDebug`。Windows 上使用 `.\gradlew.bat assembleDebug`。
 

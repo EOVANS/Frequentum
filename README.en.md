@@ -6,6 +6,16 @@
 
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 
+<p align="center">
+  Made For ：Frequentum v1.0 · Android 11+
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-3DDC84?logo=android&amp;logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/chrome%20os-%233d89fc.svg?style=flat" alt="Chrome OS" />
+  <img src="https://img.shields.io/badge/build-Made%20for%20OnePlus-brightgreen?style=flat&amp;logo=oneplus&amp;label=INTENT&amp;labelColor=%23E02B2B&amp;color=%23110F00" alt="Made for OnePlus" />
+</p>
+
 Frequentum is an Android tool for inspecting nearby Bluetooth devices, Wi‑Fi access points, and NFC tags.
 
 - **Bluetooth** · Scan on demand and inspect connected or paired devices, signal strength, advertising data, and chipset information for supported headphones.

@@ -6,6 +6,16 @@
 
 <p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
+<p align="center">
+  适用版本：Frequentum v1.0 · Android 11 及以上
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-3DDC84?logo=android&amp;logoColor=white" alt="Android" />
+  <img src="https://img.shields.io/badge/chrome%20os-%233d89fc.svg?style=flat" alt="Chrome OS" />
+  <img src="https://img.shields.io/badge/build-Made%20for%20OnePlus-brightgreen?style=flat&amp;logo=oneplus&amp;label=INTENT&amp;labelColor=%23E02B2B&amp;color=%23110F00" alt="Made for OnePlus" />
+</p>
+
 Frequentum 是一个 Android 无线工具，用来查看附近的蓝牙设备、Wi‑Fi 接入点和 NFC 标签。
 
 - **蓝牙** · 手动扫描附近设备，查看已连接和已配对的设备，以及信号强度、广播数据和部分耳机的主控芯片资料。

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="developer_title">Developers</string>
+    <string name="developer_team">Development Team</string>
+    <string name="developer_king">Development Lead</string>
+    <string name="developer_senior">Senior Software Development Engineer</string>
+    <string name="developer_planner">Feature and Architecture Planner</string>
+    <string name="developer_native">Native Development Engineer</string>
+    <string name="developer_from">From %1$s</string>
+</resources>

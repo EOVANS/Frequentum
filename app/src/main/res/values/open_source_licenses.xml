@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="open_source_licenses" translatable="false">Open Source Licenses</string>
+    <string name="open_source_licenses_subtitle" translatable="false">Source code and third-party licenses</string>
+    <string name="license_project" translatable="false">Frequentum</string>
+    <string name="license_project_link" translatable="false">EOVANS/frequentum on GitHub</string>
+    <string name="license_project_status" translatable="false">Frequentum has no project-wide license declared in its repository.</string>
+    <string name="license_third_party" translatable="false">Third-Party Licenses</string>
+    <string name="license_third_party_subtitle" translatable="false">License terms for the main libraries used in Frequentum. Select a license to read the upstream terms.</string>
+    <string name="license_androidx" translatable="false">AndroidX (including Jetpack Compose)</string>
+    <string name="license_coroutines" translatable="false">kotlinx.coroutines</string>
+    <string name="license_serialization" translatable="false">kotlinx.serialization</string>
+    <string name="license_jna" translatable="false">Java Native Access (JNA)</string>
+    <string name="license_uniffi" translatable="false">UniFFI</string>
+    <string name="license_thiserror" translatable="false">thiserror</string>
+    <string name="license_rusqlite" translatable="false">rusqlite and libsqlite3-sys</string>
+    <string name="license_sqlite" translatable="false">SQLite</string>
+    <string name="license_apache" translatable="false">Apache License 2.0</string>
+    <string name="license_jna_terms" translatable="false">Apache License 2.0 or LGPL 2.1 or later</string>
+    <string name="license_mpl" translatable="false">Mozilla Public License 2.0</string>
+    <string name="license_dual_mit_apache" translatable="false">MIT License or Apache License 2.0</string>
+    <string name="license_mit" translatable="false">MIT License</string>
+    <string name="license_public_domain" translatable="false">Public Domain</string>
+</resources>

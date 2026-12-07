@@ -1,6 +1,7 @@
 package com.trilink.app.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,9 +34,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -55,6 +61,7 @@ import com.trilink.app.ui.components.ExpressiveSectionHeader
 @Composable
 internal fun AboutScreen(
     onBack: () -> Unit,
+    onDevelopers: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -79,7 +86,7 @@ internal fun AboutScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                AboutHero(versionName = versionName)
+                AboutHero(versionName = versionName, onDevelopers = onDevelopers)
             }
             item {
                 PrivacyCard()
@@ -148,13 +155,19 @@ internal fun AboutScreen(
 }
 
 @Composable
-private fun AboutHero(versionName: String) {
+private fun AboutHero(versionName: String, onDevelopers: () -> Unit) {
     val context = LocalContext.current
     val iconSize = 72.dp
     val iconPixels = with(LocalDensity.current) { iconSize.roundToPx() }
     val iconResource = deviceLauncherIconResource()
     val icon = remember(context, iconResource, iconPixels) {
         requireNotNull(context.getDrawable(iconResource)).toBitmap(iconPixels, iconPixels).asImageBitmap()
+    }
+    val haptics = LocalHapticFeedback.current
+    val developerLabel = stringResource(R.string.developer_title)
+    val openDevelopers = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        onDevelopers()
     }
 
     Surface(
@@ -170,7 +183,21 @@ private fun AboutHero(versionName: String) {
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(iconSize))
+                Image(
+                    bitmap = icon,
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier
+                        .size(iconSize)
+                        .pointerInput(haptics, onDevelopers) {
+                            detectTapGestures(onLongPress = { openDevelopers() })
+                        }
+                        .semantics {
+                            onLongClick(label = developerLabel) {
+                                openDevelopers()
+                                true
+                            }
+                        },
+                )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(R.string.app_name),

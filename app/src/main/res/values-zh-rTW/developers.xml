@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="developer_title">開發人員</string>
+    <string name="developer_team">開發團隊</string>
+    <string name="developer_king">開發大王</string>
+    <string name="developer_senior">資深軟體開發工程師</string>
+    <string name="developer_planner">功能與架構規劃師</string>
+    <string name="developer_native">Native 開發工程師</string>
+    <string name="developer_from">來自 %1$s</string>
+</resources>

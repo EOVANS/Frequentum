@@ -16,13 +16,15 @@ import com.trilink.app.platform.hasAllPermissions
 import com.trilink.app.platform.requiredWifiPermissions
 import com.trilink.app.settings.AboutScreen
 import com.trilink.app.settings.DeviceHardwareScreen
+import com.trilink.app.settings.DeveloperScreen
+import com.trilink.app.settings.OpenSourceLicensesScreen
 import com.trilink.app.settings.SettingsScreen
 import com.trilink.app.ui.FrequentumContent
 import com.trilink.app.wifi.WifiDetailScreen
 import com.trilink.app.wifi.WifiViewModel
 
 internal enum class Destination {
-    SETTINGS, ABOUT, DEVICE_HARDWARE, BLE_DETAIL, WIFI_DETAIL,
+    SETTINGS, ABOUT, DEVELOPERS, OPEN_SOURCE_LICENSES, DEVICE_HARDWARE, BLE_DETAIL, WIFI_DETAIL,
 }
 
 private const val EXTRA_DESTINATION = "destination"
@@ -50,7 +52,7 @@ internal class DestinationLauncher(private val activity: ComponentActivity) : De
     }
 }
 
-class DestinationActivity : ComponentActivity() {
+class DestinationActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val destination = Destination.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_DESTINATION) }
@@ -83,9 +85,15 @@ class DestinationActivity : ComponentActivity() {
                         onBack = ::finish,
                         onDeviceHardware = { launcher.open(Destination.DEVICE_HARDWARE) },
                         onAbout = { launcher.open(Destination.ABOUT) },
+                        onOpenSourceLicenses = { launcher.open(Destination.OPEN_SOURCE_LICENSES) },
                     )
                     Destination.DEVICE_HARDWARE -> DeviceHardwareScreen(onBack = ::finish)
-                    Destination.ABOUT -> AboutScreen(onBack = ::finish)
+                    Destination.ABOUT -> AboutScreen(
+                        onBack = ::finish,
+                        onDevelopers = { launcher.open(Destination.DEVELOPERS) },
+                    )
+                    Destination.DEVELOPERS -> DeveloperScreen(onBack = ::finish)
+                    Destination.OPEN_SOURCE_LICENSES -> OpenSourceLicensesScreen(onBack = ::finish)
                     Destination.BLE_DETAIL -> {
                         val model = requireNotNull(ble)
                         // Existing task entries may still contain a legacy section/address route.

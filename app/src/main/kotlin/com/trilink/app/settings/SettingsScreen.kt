@@ -1,12 +1,9 @@
 package com.trilink.app.settings
 
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
@@ -29,13 +27,10 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -67,12 +62,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onDeviceHardware: () -> Unit,
     onAbout: () -> Unit,
+    onOpenSourceLicenses: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -100,6 +95,12 @@ fun SettingsScreen(
             stringResource(R.string.settings_theme_system),
             stringResource(R.string.settings_theme_light),
             stringResource(R.string.settings_theme_dark),
+            stringResource(R.string.settings_language),
+            stringResource(R.string.settings_language_system),
+            stringResource(R.string.language_simplified_chinese),
+            stringResource(R.string.language_traditional_chinese),
+            stringResource(R.string.language_english),
+            stringResource(R.string.language_japanese),
         )
     val hardwareKeywords =
         listOf(
@@ -134,6 +135,9 @@ fun SettingsScreen(
     val showAppearance = matches(appearanceKeywords)
     val showHardware = matches(hardwareKeywords)
     val showAbout = matches(aboutKeywords)
+    val showOpenSourceLicenses = matches(
+        listOf(stringResource(R.string.open_source_licenses), stringResource(R.string.open_source_licenses_subtitle)),
+    )
     val showHistory =
         matches(historyKeywords) ||
             state.history.any {
@@ -144,7 +148,8 @@ fun SettingsScreen(
         state.favorites.isNotEmpty() &&
             (matches(favoriteKeywords) ||
                 state.favorites.any { it.title.contains(query, ignoreCase = true) })
-    val nothingMatches = !showAppearance && !showHardware && !showAbout && !showHistory && !showFavorites
+    val nothingMatches =
+        !showAppearance && !showHardware && !showAbout && !showOpenSourceLicenses && !showHistory && !showFavorites
 
     ExpressiveScreen(title = stringResource(R.string.settings_title), onBack = onBack) { insets ->
         LazyColumn(
@@ -189,7 +194,7 @@ fun SettingsScreen(
                 )
             }
 
-            if (showHardware || showAbout) {
+            if (showHardware || showAbout || showOpenSourceLicenses) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (showHardware) {
@@ -210,6 +215,15 @@ fun SettingsScreen(
                                 tone = ExpressiveIconTone.Tertiary,
                             )
                         }
+                        if (showOpenSourceLicenses) {
+                            ExpressiveNavigationRow(
+                                icon = Icons.Outlined.Code,
+                                title = stringResource(R.string.open_source_licenses),
+                                subtitle = stringResource(R.string.open_source_licenses_subtitle),
+                                onClick = onOpenSourceLicenses,
+                                tone = ExpressiveIconTone.Secondary,
+                            )
+                        }
                     }
                 }
             }
@@ -222,50 +236,12 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Palette,
                         tone = ExpressiveIconTone.Secondary,
                     ) {
-                        Text(
-                            text = stringResource(R.string.settings_theme_mode),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        AppearancePreferences(
+                            settings = settings,
+                            onLanguage = viewModel::setLanguage,
+                            onThemeMode = viewModel::setThemeMode,
+                            onDynamicColor = viewModel::setDynamicColor,
                         )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterChip(
-                                selected = settings.themeMode == ThemeMode.SYSTEM,
-                                onClick = { viewModel.setThemeMode(ThemeMode.SYSTEM) },
-                                label = { Text(stringResource(R.string.settings_theme_system)) },
-                            )
-                            FilterChip(
-                                selected = settings.themeMode == ThemeMode.LIGHT,
-                                onClick = { viewModel.setThemeMode(ThemeMode.LIGHT) },
-                                label = { Text(stringResource(R.string.settings_theme_light)) },
-                            )
-                            FilterChip(
-                                selected = settings.themeMode == ThemeMode.DARK,
-                                onClick = { viewModel.setThemeMode(ThemeMode.DARK) },
-                                label = { Text(stringResource(R.string.settings_theme_dark)) },
-                            )
-                        }
-                        HorizontalDivider()
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.settings_dynamic_color),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_dynamic_color_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Switch(
-                                checked = settings.dynamicColor,
-                                onCheckedChange = viewModel::setDynamicColor,
-                                enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-                            )
-                        }
                     }
                 }
             }

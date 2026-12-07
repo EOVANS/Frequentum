@@ -1,7 +1,6 @@
 package com.trilink.app
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.trilink.app.ble.BleViewModel
@@ -9,7 +8,7 @@ import com.trilink.app.ui.FrequentumContent
 import com.trilink.app.ui.FrequentumHome
 import com.trilink.app.wifi.WifiViewModel
 
-class HomeActivity : ComponentActivity() {
+class HomeActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

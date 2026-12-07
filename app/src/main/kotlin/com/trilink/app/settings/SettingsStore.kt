@@ -12,14 +12,16 @@ data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val welcomeCompleted: Boolean = false,
+    val language: AppLanguage = AppLanguage.SYSTEM,
 )
 
 /** Small local preference store; no network, no analytics. */
 class SettingsStore(
     context: Context,
 ) {
+    private val appContext = context.applicationContext
     private val preferences =
-        context.applicationContext.getSharedPreferences("frequentum.settings", Context.MODE_PRIVATE)
+        appContext.getSharedPreferences(SETTINGS_PREFERENCES, Context.MODE_PRIVATE)
 
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
@@ -32,11 +34,17 @@ class SettingsStore(
                 }.getOrDefault(ThemeMode.SYSTEM),
             dynamicColor = preferences.getBoolean(KEY_DYNAMIC, true),
             welcomeCompleted = preferences.getBoolean(KEY_WELCOME_COMPLETED, false),
+            language = AppLocale.current(appContext),
         )
 
     fun setThemeMode(mode: ThemeMode) {
         preferences.edit { putString(KEY_THEME_MODE, mode.name) }
         _settings.value = _settings.value.copy(themeMode = mode)
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        AppLocale.persist(appContext, language)
+        _settings.value = _settings.value.copy(language = language)
     }
 
     fun setDynamicColor(enabled: Boolean) {

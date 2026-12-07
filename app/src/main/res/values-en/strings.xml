@@ -164,7 +164,11 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme_mode">Theme mode</string>
+    <string name="settings_language">App Language</string>
+    <string name="settings_language_hint">Choose the language used in the app.</string>
+    <string name="settings_language_system">Follow system</string>
+    <string name="settings_theme_mode">App Theme</string>
+    <string name="settings_theme_mode_hint">Use a light or dark theme, or follow your system appearance.</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
@@ -188,7 +192,7 @@
     <string name="settings_search_clear">Clear search</string>
     <string name="settings_search_empty_title">No matching settings</string>
     <string name="settings_search_empty_body">Try “appearance”, “history”, or “device hardware”.</string>
-    <string name="settings_appearance_subtitle">Theme mode, dynamic color, and visual style</string>
+    <string name="settings_appearance_subtitle">Theme, language, and dynamic color</string>
     <string name="settings_hardware_title">Device hardware</string>
     <string name="settings_hardware_subtitle">System, memory, storage, and radios</string>
     <string name="settings_about_subtitle">Version, privacy, and technical details</string>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="developer_title">开发人员</string>
+    <string name="developer_team">开发团队</string>
+    <string name="developer_king">开发大王</string>
+    <string name="developer_owner_name" translatable="false">Jayden</string>
+    <string name="developer_sol" translatable="false">Sol</string>
+    <string name="developer_qwen" translatable="false">Qwen 4.0 Max</string>
+    <string name="developer_deepseek" translatable="false">Deepseek 4.1Flash</string>
+    <string name="developer_openai" translatable="false">OpenAI</string>
+    <string name="developer_alibaba" translatable="false">Alibaba</string>
+    <string name="developer_deepseek_company" translatable="false">DeepSeek</string>
+    <string name="developer_senior">高级软件开发工程师</string>
+    <string name="developer_planner">功能与架构规划师</string>
+    <string name="developer_native">Native 开发工程师</string>
+    <string name="developer_from">来自 %1$s</string>
+</resources>

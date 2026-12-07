@@ -78,6 +78,8 @@ class SettingsViewModel(
 
     fun setThemeMode(mode: ThemeMode) = container.settings.setThemeMode(mode)
 
+    fun setLanguage(language: AppLanguage) = container.settings.setLanguage(language)
+
     fun setDynamicColor(enabled: Boolean) = container.settings.setDynamicColor(enabled)
 
     fun clearHistory() {

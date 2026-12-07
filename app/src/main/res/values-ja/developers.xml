@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="developer_title">開発者</string>
+    <string name="developer_team">開発チーム</string>
+    <string name="developer_king">開発リード</string>
+    <string name="developer_senior">シニアソフトウェア開発エンジニア</string>
+    <string name="developer_planner">機能・アーキテクチャプランナー</string>
+    <string name="developer_native">ネイティブ開発エンジニア</string>
+    <string name="developer_from">%1$s より</string>
+</resources>

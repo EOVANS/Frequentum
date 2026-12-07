@@ -1,60 +1,31 @@
 <p align="center">
-  <img src="docs/assets/frequentum-icon.png" width="128" height="128" alt="Frequentum 应用图标">
+  <img src="docs/assets/frequentum-icon.png" width="120" height="120" alt="Frequentum 应用图标">
 </p>
 
 <h1 align="center">Frequentum</h1>
 
-<p align="center">
-  <strong>简体中文</strong> · <a href="README.en.md">English</a>
-</p>
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
 
-**Android 无线设备透视工具**：查看蓝牙（BLE / 已配对 / 已连接）、Wi-Fi（当前连接 + 周边 AP）、NFC 标签信息，并支持 NFC 标签的 NDEF 写入与擦除。
+Frequentum 是一个 Android 无线工具，用来查看附近的蓝牙设备、Wi‑Fi 接入点和 NFC 标签。
 
-- 上层：Kotlin + Jetpack Compose（Material 3 Expressive，莫奈动态取色，Live Updates，可打断动画）
-- 底层：Rust（协议解析 / 信道计算 / NDEF 编解码 / 本地存储），经 UniFFI 生成 Kotlin 绑定
-- 隐私：无 `INTERNET` 权限，数据只存本机
+- **蓝牙** · 手动扫描附近设备，查看已连接和已配对的设备，以及信号强度、广播数据和部分耳机的主控芯片资料。
+- **Wi‑Fi** · 查看当前连接和周边接入点的信号、频段、信道与安全类型。
+- **NFC** · 读取标签，写入或擦除 NDEF 记录。
 
-## 文档导航
+扫描结果和历史记录保存在设备上。应用不申请联网权限。
 
-| 文件 | 用途 |
-| --- | --- |
-| `AI_RULES.md` | 项目硬规则（唯一事实源）：版本锁定、禁用 API、架构边界、流程门禁。**任何开发前先读** |
-| `spec.md` | 分阶段实施规划（Phase 0–7），每阶段任务 / 验收 / 测试 |
-| `docs/development-doc.md` | 主开发文档：架构、模块设计、权限矩阵、UI 规范、构建发布 |
-| `docs/error-contract.md` | 错误处理契约：错误码 → UI 状态 → 用户文案 → 恢复动作 |
-| `docs/references.md` | 参考项目与官方文档（含核验状态） |
-| `docs/devlog/` | 开发日志（每次开发必写）+ 模板 |
-| `AGENTS.md` | AI 助手入口指针，指向 `AI_RULES.md` |
+## 下载
 
-## 仓库结构（规划，随 Phase 落地）
+从 [GitHub Releases](https://github.com/EOVANS/frequentum/releases/latest) 下载 APK。支持 Android 10 及以上版本。
 
-```
-trilink/
-├── AI_RULES.md / AGENTS.md / spec.md / README.md / README.en.md
-├── docs/                    # 开发文档、错误契约、参考、devlog
-├── app/                     # Kotlin：Compose UI + 平台适配器（BLE/WiFi/NFC）
-├── core-rust/               # Rust workspace（UniFFI 导出）
-│   ├── trilink-core/        # 领域模型、错误契约、状态机
-│   ├── trilink-radio/       # BLE 广播解析、Wi-Fi 信道计算、OUI 查询
-│   ├── trilink-ndef/        # NDEF 编解码、容量计算
-│   └── trilink-store/       # SQLite 历史/收藏
-├── gradle/libs.versions.toml  # 版本目录（与 AI_RULES R1 表同步）
-└── rust-toolchain.toml      # Rust 工具链锁定
-```
+1.0 更换了签名，无法覆盖安装旧版 Beta。请先导出需要保留的数据，再卸载 Beta 并安装 1.0。
 
-## 快速开始
+## 从源码构建
 
-前置：JDK 21、Android SDK `platforms;android-37.1` + `build-tools;36.0.0`、NDK `28.2.13676358`、Rust 1.100.1（`rust-toolchain.toml` 会在首次 cargo 命令时安装）。
+准备 JDK 21、Android SDK 37.1、Build Tools 36.0.0、NDK 28.2.13676358、Rust 1.100.1 和 `cargo-ndk`。在 `local.properties` 中配置 `sdk.dir`，然后运行 `./gradlew assembleDebug`。Windows 上使用 `.\gradlew.bat assembleDebug`。
 
-```bash
-cp local.properties.example local.properties   # 填入 sdk.dir
-./gradlew assembleDebug                        # 产物：app/build/outputs/apk/debug/app-debug.apk
-```
-
-- Rust 侧独立验证：`cd core-rust && cargo test`
-- NDK 路径解析顺序：`ANDROID_NDK_HOME` → `local.properties` 的 `sdk.dir/ndk/28.2.13676358` → `ANDROID_HOME/ndk/28.2.13676358`
-- Gradle 任务 `cargoHostBuild` → `generateUniffiBindings` → `cargoNdkDebug` 已接入 `preBuild`，无需手动生成绑定。
+界面由 Kotlin 和 Jetpack Compose 编写，协议解析和本地存储由 Rust 实现。
 
 ## 许可
 
-待定（见 devlog 遗留问题）。参考项目许可证见 `docs/references.md`，注意 WiFiAnalyzer 为 GPLv3，**只参考思路，不复制代码**。
+项目目前未声明整体许可证。主要第三方组件的许可可在应用的「设置 → Open Source Licenses」中查看。

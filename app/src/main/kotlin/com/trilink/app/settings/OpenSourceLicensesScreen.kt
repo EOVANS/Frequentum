@@ -52,12 +52,11 @@ internal fun OpenSourceLicensesScreen(onBack: () -> Unit) {
             ExpressiveCard(title = stringResource(R.string.license_project), icon = Icons.Outlined.Code) {
                 LicenseLink(
                     text = stringResource(R.string.license_project_link),
-                    url = "https://github.com/EOVANS/frequentum",
+                    url = "https://github.com/EOVANS/Frequentum",
                 )
-                Text(
-                    text = stringResource(R.string.license_project_status),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                LicenseLink(
+                    text = stringResource(R.string.license_mit),
+                    url = "https://github.com/EOVANS/Frequentum/blob/main/LICENSE",
                 )
             }
             ExpressiveSectionHeader(

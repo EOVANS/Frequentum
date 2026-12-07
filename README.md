@@ -28,4 +28,4 @@ Frequentum 是一个 Android 无线工具，用来查看附近的蓝牙设备、
 
 ## 许可
 
-项目目前未声明整体许可证。主要第三方组件的许可可在应用的「设置 → Open Source Licenses」中查看。
+Frequentum 采用 [MIT 许可证](LICENSE)。主要第三方组件的许可可在应用的「设置 → Open Source Licenses」中查看。

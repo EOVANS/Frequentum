@@ -28,4 +28,4 @@ The interface uses Kotlin and Jetpack Compose. Rust handles protocol parsing and
 
 ## License
 
-The project has no declared project-wide license. See **Settings → Open Source Licenses** in the app for the main third-party licenses.
+Frequentum is licensed under the [MIT License](LICENSE). See **Settings → Open Source Licenses** in the app for the main third-party licenses.

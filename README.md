@@ -1,4 +1,12 @@
-# Frequentum
+<p align="center">
+  <img src="docs/assets/frequentum-icon.png" width="128" height="128" alt="Frequentum 应用图标">
+</p>
+
+<h1 align="center">Frequentum</h1>
+
+<p align="center">
+  <strong>简体中文</strong> · <a href="README.en.md">English</a>
+</p>
 
 **Android 无线设备透视工具**：查看蓝牙（BLE / 已配对 / 已连接）、Wi-Fi（当前连接 + 周边 AP）、NFC 标签信息，并支持 NFC 标签的 NDEF 写入与擦除。
 
@@ -24,7 +32,7 @@
 
 ```
 trilink/
-├── AI_RULES.md / AGENTS.md / spec.md / README.md
+├── AI_RULES.md / AGENTS.md / spec.md / README.md / README.en.md
 ├── docs/                    # 开发文档、错误契约、参考、devlog
 ├── app/                     # Kotlin：Compose UI + 平台适配器（BLE/WiFi/NFC）
 ├── core-rust/               # Rust workspace（UniFFI 导出）

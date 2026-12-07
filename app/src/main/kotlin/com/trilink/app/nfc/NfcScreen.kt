@@ -2,6 +2,7 @@ package com.trilink.app.nfc
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,20 +20,16 @@ import androidx.compose.material.icons.outlined.Nfc
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,9 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.trilink.app.R
@@ -64,40 +59,23 @@ import com.trilink.app.ui.components.InlineBanner
 import com.trilink.app.ui.components.KeyValueRow
 import com.trilink.app.ui.components.MonoText
 import com.trilink.app.ui.components.SectionCard
+import com.trilink.app.ui.components.screenListPadding
 import com.trilink.core.NdefRecord
 
 @Composable
-fun NfcScreen(viewModel: NfcViewModel = viewModel()) {
+internal fun NfcScreen(
+    active: Boolean,
+    insets: PaddingValues,
+    viewModel: NfcViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    DisposableEffect(lifecycleOwner, state.available, state.enabled) {
-        val observer =
-            LifecycleEventObserver { _, event ->
-                when (event) {
-                    Lifecycle.Event.ON_RESUME -> {
-                        viewModel.refreshHardware()
-                        if (activity != null) viewModel.attachReader(activity)
-                    }
-
-                    Lifecycle.Event.ON_PAUSE -> {
-                        if (activity != null) viewModel.detachReader(activity)
-                    }
-
-                    else -> {
-                        Unit
-                    }
-                }
-            }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && activity != null) {
+    if (active && activity != null) {
+        LifecycleResumeEffect(activity, viewModel) {
+            viewModel.refreshHardware()
             viewModel.attachReader(activity)
-        }
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            if (activity != null) viewModel.detachReader(activity)
+            onPauseOrDispose { viewModel.detachReader(activity) }
         }
     }
 
@@ -106,7 +84,7 @@ fun NfcScreen(viewModel: NfcViewModel = viewModel()) {
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(screenListPadding(insets)),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when {

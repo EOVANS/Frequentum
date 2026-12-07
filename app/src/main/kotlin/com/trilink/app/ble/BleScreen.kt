@@ -5,9 +5,9 @@ import android.bluetooth.BluetoothDevice
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,32 +17,29 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bluetooth
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,10 +47,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,24 +69,43 @@ import com.trilink.app.ui.components.KeyValueRow
 import com.trilink.app.ui.components.MonoText
 import com.trilink.app.ui.components.PermissionRequiredCard
 import com.trilink.app.ui.components.RssiBadge
+import com.trilink.app.ui.components.ScreenChrome
 import com.trilink.app.ui.components.SectionCard
+import com.trilink.app.ui.components.SegmentedRow
+import com.trilink.app.ui.components.SegmentedRowSpacing
+import com.trilink.app.ui.components.screenListPadding
 import com.trilink.app.ui.components.SignalBar
 import com.trilink.app.ui.components.Sparkline
 import com.trilink.app.ui.components.rssiToLevel
 
 @Composable
-fun BleScreen(viewModel: BleViewModel = viewModel()) {
+internal fun BleMonitor(viewModel: BleViewModel = viewModel()) {
+    LifecycleStartEffect(viewModel) {
+        viewModel.startMonitoring()
+        onStopOrDispose { viewModel.stopMonitoring() }
+    }
+}
+
+@Composable
+internal fun BleScreen(
+    active: Boolean,
+    insets: PaddingValues,
+    onDevice: (String) -> Unit,
+    viewModel: BleViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val required = remember { requiredBlePermissions() }
     var hasPermissions by remember { mutableStateOf(hasAllPermissions(context, required)) }
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
 
     val permissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             hasPermissions = hasAllPermissions(context, required)
             if (hasPermissions) {
-                viewModel.startScan()
+                viewModel.clearError()
+                viewModel.refreshDeviceLists()
             } else {
                 val permanent =
                     required.any { permission ->
@@ -102,39 +118,39 @@ fun BleScreen(viewModel: BleViewModel = viewModel()) {
     val enableLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             viewModel.refreshDeviceLists()
-            if (hasPermissions) viewModel.startScan()
         }
 
-    LaunchedEffect(Unit) {
-        if (hasPermissions) viewModel.startScan() else permissionLauncher.launch(required.toTypedArray())
+    LaunchedEffect(active) {
+        if (active && !hasPermissions && !permissionRequested) {
+            permissionRequested = true
+            permissionLauncher.launch(required.toTypedArray())
+        }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, context, viewModel, required) {
         val observer =
             LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_RESUME -> {
                         hasPermissions = hasAllPermissions(context, required)
-                        if (hasPermissions) viewModel.startScan()
+                        viewModel.refreshDeviceLists()
                     }
 
-                    Lifecycle.Event.ON_STOP -> {
-                        viewModel.stopScan()
-                    }
-
-                    else -> {
-                        Unit
-                    }
+                    else -> {}
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-            viewModel.stopScan()
-        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val scanOnClick = {
+        if (hasAllPermissions(context, required)) {
+            viewModel.startScan()
+        } else {
+            permissionLauncher.launch(required.toTypedArray())
+        }
+    }
     val handleAction: (RecoveryAction) -> Unit = { action ->
         when (action) {
             RecoveryAction.RequestEnable -> {
@@ -146,48 +162,42 @@ fun BleScreen(viewModel: BleViewModel = viewModel()) {
             }
 
             is RecoveryAction.RequestPermission -> {
-                permissionLauncher.launch(arrayOf(action.permission))
+                permissionLauncher.launch(required.toTypedArray())
             }
 
             RecoveryAction.Retry -> {
-                viewModel.clearError()
-                viewModel.stopScan()
-                viewModel.startScan()
+                scanOnClick()
             }
 
-            else -> {
-                Unit
-            }
+            else -> {}
         }
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding =
-            androidx.compose.foundation.layout
-                .PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = screenListPadding(insets),
+        verticalArrangement = Arrangement.spacedBy(SegmentedRowSpacing),
     ) {
-        item {
+        item(key = "scan-header") {
             ScanHeader(
                 scanning = state.scanning,
                 enabled = state.enabled && state.available,
                 onToggle = {
-                    if (state.scanning) viewModel.stopScan() else viewModel.startScan()
+                    if (state.scanning) viewModel.stopScan() else scanOnClick()
                 },
                 onRefresh = viewModel::refreshDeviceLists,
             )
         }
 
         if (!state.available) {
-            item {
+            item(key = "hardware-unavailable") {
                 FeatureUnavailableCard(
                     error = TriLinkError("SYS_NO_HARDWARE_BLE", com.trilink.app.error.ErrorDomain.SYS, false, RecoveryAction.None),
                     onAction = handleAction,
                 )
             }
         } else if (!state.enabled) {
-            item {
+            item(key = "bluetooth-disabled") {
                 FeatureUnavailableCard(
                     error = TriLinkError("BLE_DISABLED", com.trilink.app.error.ErrorDomain.BLE, true, RecoveryAction.RequestEnable),
                     onAction = handleAction,
@@ -197,9 +207,9 @@ fun BleScreen(viewModel: BleViewModel = viewModel()) {
 
         state.error?.let { error ->
             if (error.code.startsWith("PERM")) {
-                item { PermissionRequiredCard(error = error, onAction = handleAction) }
+                item(key = "permission-error") { PermissionRequiredCard(error = error, onAction = handleAction) }
             } else if (error.code != "BLE_DISABLED") {
-                item {
+                item(key = "scan-error") {
                     InlineBanner(
                         text = errorMessageText(error),
                         tone = com.trilink.app.ui.components.BannerTone.ERROR,
@@ -211,22 +221,32 @@ fun BleScreen(viewModel: BleViewModel = viewModel()) {
         }
 
         if (state.connected.isNotEmpty()) {
-            item { SectionLabel(stringResource(R.string.ble_section_connected)) }
-            items(state.connected, key = { "connected-${it.address}" }) { device ->
-                DeviceRow(device = device, onClick = { viewModel.select(device.address) })
+            item(key = "connected-heading") { SectionLabel(stringResource(R.string.ble_section_connected)) }
+            itemsIndexed(state.connected, key = { _, device -> "connected-${device.address}" }) { index, device ->
+                DeviceRow(
+                    device = device,
+                    first = index == 0,
+                    last = index == state.connected.lastIndex,
+                    onClick = { onDevice(device.address) },
+                )
             }
         }
 
         if (state.bonded.isNotEmpty()) {
-            item { SectionLabel(stringResource(R.string.ble_section_bonded)) }
-            items(state.bonded, key = { "bonded-${it.address}" }) { device ->
-                DeviceRow(device = device, onClick = { viewModel.select(device.address) })
+            item(key = "bonded-heading") { SectionLabel(stringResource(R.string.ble_section_bonded)) }
+            itemsIndexed(state.bonded, key = { _, device -> "bonded-${device.address}" }) { index, device ->
+                DeviceRow(
+                    device = device,
+                    first = index == 0,
+                    last = index == state.bonded.lastIndex,
+                    onClick = { onDevice(device.address) },
+                )
             }
         }
 
-        item { SectionLabel(stringResource(R.string.ble_section_nearby)) }
+        item(key = "nearby-heading") { SectionLabel(stringResource(R.string.ble_section_nearby)) }
         if (state.nearby.isEmpty()) {
-            item {
+            item(key = "nearby-empty") {
                 if (state.scanning) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -245,16 +265,17 @@ fun BleScreen(viewModel: BleViewModel = viewModel()) {
                 }
             }
         } else {
-            items(state.nearby, key = { "nearby-${it.address}" }) { device ->
-                DeviceRow(device = device, onClick = { viewModel.select(device.address) })
+            itemsIndexed(state.nearby, key = { _, device -> "nearby-${device.address}" }) { index, device ->
+                DeviceRow(
+                    device = device,
+                    first = index == 0,
+                    last = index == state.nearby.lastIndex,
+                    onClick = { onDevice(device.address) },
+                )
             }
         }
     }
 
-    val selected = state.find(state.selectedAddress)
-    if (selected != null) {
-        DeviceDetailDialog(device = selected, onDismiss = viewModel::clearSelection)
-    }
 }
 
 @Composable
@@ -326,16 +347,11 @@ private fun ScanHeader(
 @Composable
 private fun DeviceRow(
     device: BleDeviceUi,
+    first: Boolean,
+    last: Boolean,
     onClick: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        shape =
-            androidx.compose.foundation.shape
-                .RoundedCornerShape(16.dp),
-        shadowElevation = 1.dp,
-    ) {
+    SegmentedRow(first = first, last = last, onClick = onClick) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -384,25 +400,35 @@ private fun DeviceRow(
 }
 
 @Composable
-private fun DeviceDetailDialog(
-    device: BleDeviceUi,
-    onDismiss: () -> Unit,
+internal fun BleDetailScreen(
+    address: String,
+    onBack: () -> Unit,
+    modifier: Modifier,
+    viewModel: BleViewModel = viewModel(),
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape =
-                androidx.compose.foundation.shape
-                    .RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-        ) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val current = state.find(address)
+    var last by remember(address) { mutableStateOf<BleDeviceUi?>(null) }
+    SideEffect { if (current != null) last = current }
+    val device = current ?: last?.copy(connected = false, audioLinks = emptyList())
+
+    ScreenChrome(title = stringResource(R.string.ble_detail_title), onBack = onBack) { insets ->
+        if (device == null) {
+            EmptyState(
+                title = stringResource(R.string.detail_unavailable),
+                subtitle = address,
+                modifier = Modifier.padding(insets).padding(16.dp),
+            )
+        } else {
             Column(
                 modifier =
                     Modifier
-                        .padding(20.dp)
-                        .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(screenListPadding(insets)),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(device.name, style = MaterialTheme.typography.headlineSmall)
+                Text(device.name, modifier = modifier, style = MaterialTheme.typography.headlineSmall)
                 Text(
                     device.address,
                     style = MaterialTheme.typography.bodySmall,
@@ -413,6 +439,11 @@ private fun DeviceDetailDialog(
                 Spacer(Modifier.height(4.dp))
 
                 SectionCard(title = stringResource(R.string.ble_detail_overview)) {
+                    KeyValueRow(
+                        stringResource(R.string.ble_detail_original_name),
+                        device.originalName ?: stringResource(R.string.detail_unavailable),
+                    )
+                    device.alias?.let { KeyValueRow(stringResource(R.string.ble_detail_alias), it) }
                     KeyValueRow(stringResource(R.string.ble_detail_address), device.address, mono = true)
                     KeyValueRow(stringResource(R.string.ble_detail_type), deviceTypeLabel(device.deviceType))
                     KeyValueRow(stringResource(R.string.ble_detail_vendor), device.vendor.ifEmpty { "—" })
@@ -426,6 +457,15 @@ private fun DeviceDetailDialog(
                         if (device.bonded) stringResource(R.string.ble_bonded_yes) else stringResource(R.string.ble_bonded_no),
                     )
                 }
+
+                if (device.audioDevice) AudioDetails(device.audioLinks)
+
+                if (device.deviceType != BluetoothDevice.DEVICE_TYPE_CLASSIC) {
+                    BatterySection(device.address, viewModel::readBattery)
+                }
+                ChipSpecSection(
+                    deviceName = device.originalName?.takeUnless { it.isBlank() } ?: device.name,
+                )
 
                 if (device.parseError != null) {
                     InlineBanner(
@@ -457,10 +497,38 @@ private fun DeviceDetailDialog(
                     MonoText(device.rawHex.ifEmpty { "—" })
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun AudioDetails(links: List<AudioLink>) {
+    SectionCard(title = stringResource(R.string.ble_audio_title)) {
+        if (links.isEmpty()) {
+            Text(
+                text = stringResource(R.string.ble_audio_no_profile),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        } else {
+            links.forEach { link ->
+                val protocol =
+                    when (link.protocol) {
+                        AudioProtocol.A2DP -> stringResource(R.string.ble_audio_a2dp)
+                        AudioProtocol.HEADSET -> stringResource(R.string.ble_audio_headset)
+                        AudioProtocol.LE_AUDIO -> stringResource(R.string.ble_audio_le)
+                    }
+                val label =
+                    when (link.streaming) {
+                        true -> R.string.ble_audio_streaming
+                        false -> R.string.ble_audio_idle
+                        null -> R.string.ble_audio_linked
+                    }
+                KeyValueRow(protocol, stringResource(label))
+            }
+            val unavailable = stringResource(R.string.ble_audio_system_unavailable)
+            KeyValueRow(stringResource(R.string.ble_audio_codec), unavailable)
+            KeyValueRow(stringResource(R.string.ble_audio_bitrate), unavailable)
         }
     }
 }

@@ -35,7 +35,6 @@ data class WifiApUi(
     val security: String,
     val capabilities: String,
     val vendor: String,
-    val isCurrent: Boolean,
 )
 
 data class WifiUiState(
@@ -44,15 +43,13 @@ data class WifiUiState(
     val permissionGranted: Boolean = true,
     val locationEnabled: Boolean = true,
     val current: WifiConnectionSnapshot? = null,
+    val device: WifiDeviceSnapshot? = null,
     val currentChannel: WifiChannelInfo? = null,
     val aps: List<WifiApUi> = emptyList(),
     val scanning: Boolean = false,
     val throttleSeconds: Int? = null,
-    val selectedBssid: String? = null,
     val error: TriLinkError? = null,
-) {
-    fun selected(): WifiApUi? = aps.firstOrNull { it.bssid == selectedBssid }
-}
+)
 
 class WifiViewModel(
     application: Application,
@@ -66,47 +63,60 @@ class WifiViewModel(
     val state = _state.asStateFlow()
 
     private var resultsJob: Job? = null
+    private var refreshJob: Job? = null
+    private var connectionJob: Job? = null
+    private var includeConnectionLocation: Boolean? = null
+    private var automaticScanRequested = false
 
-    init {
-        viewModelScope.launch {
-            platform
-                .observeConnection()
-                .catch { }
-                .collect { snapshot ->
-                    val channel =
-                        snapshot?.frequencyMhz?.let { freq ->
-                            withContext(Dispatchers.IO) {
-                                runCatching { core.wifiChannelInfo(freq, 20) }.getOrNull()
+    private fun observeConnection(includeLocation: Boolean) {
+        if (includeConnectionLocation == includeLocation && connectionJob?.isActive == true) return
+        includeConnectionLocation = includeLocation
+        connectionJob?.cancel()
+        connectionJob =
+            viewModelScope.launch {
+                platform.observeConnection(includeLocation)
+                    .catch { throwable ->
+                        _state.update { it.copy(error = permissionOrUnknown(throwable), current = null, currentChannel = null) }
+                    }.collect { snapshot ->
+                        val previous = _state.value
+                        val channel =
+                            if (snapshot?.frequencyMhz == previous.current?.frequencyMhz) {
+                                previous.currentChannel
+                            } else {
+                                snapshot?.frequencyMhz?.let { freq ->
+                                    withContext(Dispatchers.IO) {
+                                        runCatching { core.wifiChannelInfo(freq, 20) }.getOrNull()
+                                    }
+                                }
                             }
-                        }
-                    _state.update { it.copy(current = snapshot, currentChannel = channel) }
-                }
-        }
+                        _state.update { it.copy(current = snapshot, currentChannel = channel) }
+                    }
+            }
     }
 
     fun refresh(permissionGranted: Boolean) {
-        viewModelScope.launch {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
             val available = platform.isAvailable
-            val enabled = platform.isEnabled
-            val locationEnabled = locationServicesEnabled(appContext)
-            val current = runCatching { platform.currentConnection() }.getOrNull()
-            val channel =
-                current?.frequencyMhz?.let { freq ->
-                    runCatching { core.wifiChannelInfo(freq, 20) }.getOrNull()
+            val (enabled, locationEnabled, device) =
+                withContext(Dispatchers.IO) {
+                    Triple(platform.isEnabled, locationServicesEnabled(appContext), platform.deviceInformation())
                 }
+            observeConnection(permissionGranted && locationEnabled)
             _state.update {
                 it.copy(
                     available = available,
                     enabled = enabled,
                     locationEnabled = locationEnabled,
                     permissionGranted = permissionGranted,
-                    current = current ?: it.current,
-                    currentChannel = channel ?: it.currentChannel,
+                    device = device,
+                    current = it.current.takeIf { enabled },
+                    currentChannel = it.currentChannel.takeIf { enabled },
                 )
             }
-            if (available && enabled && permissionGranted && locationEnabled) {
-                startScan()
-            }
+            val canScan = available && enabled && permissionGranted && locationEnabled
+            if (canScan && !automaticScanRequested) startScan()
+            automaticScanRequested = canScan
         }
     }
 
@@ -189,12 +199,10 @@ class WifiViewModel(
                         _state.update { it.copy(scanning = false, error = permissionOrUnknown(throwable)) }
                     }.collect { results ->
                         val mapped = withContext(Dispatchers.IO) { results.map { it.toUi() } }
-                        val currentBssid = _state.value.current?.bssid
                         val deduped =
                             mapped
                                 .groupBy { it.bssid }
                                 .map { (_, group) -> group.maxBy { it.rssi } }
-                                .map { it.copy(isCurrent = it.bssid == currentBssid) }
                                 .sortedByDescending { it.rssi }
                         _state.update { it.copy(aps = deduped, scanning = false) }
                     }
@@ -223,7 +231,6 @@ class WifiViewModel(
                 security = securityLabel(capabilities),
                 capabilities = capabilities,
                 vendor = core.ouiVendor(BSSID ?: ""),
-                isCurrent = false,
             )
         }
 
@@ -262,14 +269,6 @@ class WifiViewModel(
             capabilities.contains("WEP") -> "WEP"
             else -> "OPEN"
         }
-
-    fun select(bssid: String) {
-        _state.update { it.copy(selectedBssid = bssid) }
-    }
-
-    fun clearSelection() {
-        _state.update { it.copy(selectedBssid = null) }
-    }
 
     fun clearError() {
         _state.update { it.copy(error = null) }

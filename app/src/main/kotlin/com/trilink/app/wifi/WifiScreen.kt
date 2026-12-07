@@ -1,9 +1,11 @@
 package com.trilink.app.wifi
 
+import android.Manifest
+import android.net.wifi.WifiInfo
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,30 +19,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,12 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -82,17 +75,28 @@ import com.trilink.app.ui.components.KeyValueRow
 import com.trilink.app.ui.components.MonoText
 import com.trilink.app.ui.components.PermissionRequiredCard
 import com.trilink.app.ui.components.RssiBadge
+import com.trilink.app.ui.components.ScreenChrome
 import com.trilink.app.ui.components.SectionCard
+import com.trilink.app.ui.components.SegmentedRow
+import com.trilink.app.ui.components.SegmentedRowSpacing
+import com.trilink.app.ui.components.screenListPadding
 import com.trilink.app.ui.components.SignalBar
 import com.trilink.app.ui.components.rssiToLevel
 import kotlin.math.max
 
 @Composable
-fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
+internal fun WifiScreen(
+    active: Boolean,
+    insets: PaddingValues,
+    onAp: (String) -> Unit,
+    titleModifier: @Composable (String) -> Modifier,
+    viewModel: WifiViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val required = remember { requiredWifiPermissions() }
+    val requested = remember { (required + Manifest.permission.ACCESS_COARSE_LOCATION).toTypedArray() }
     var hasPermissions by remember { mutableStateOf(hasAllPermissions(context, required)) }
     var permissionRequested by rememberSaveable { mutableStateOf(false) }
     var mode by rememberSaveable { mutableIntStateOf(0) }
@@ -104,24 +108,22 @@ fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
             viewModel.refresh(hasPermissions)
         }
 
-    LaunchedEffect(Unit) {
-        if (hasPermissions) {
-            viewModel.refresh(true)
-        } else {
-            permissionLauncher.launch(required.toTypedArray())
+    LaunchedEffect(active) {
+        if (active && !hasPermissions && !permissionRequested) {
+            permissionRequested = true
+            permissionLauncher.launch(requested)
         }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, active) {
+        if (!active) return@DisposableEffect onDispose {}
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     val granted = hasAllPermissions(context, required)
-                    if (granted != hasPermissions || granted) {
-                        hasPermissions = granted
-                        viewModel.refresh(granted)
-                    }
+                    hasPermissions = granted
+                    viewModel.refresh(granted)
                 }
             }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -131,7 +133,7 @@ fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
     val handleAction: (RecoveryAction) -> Unit = { action ->
         when (action) {
             is RecoveryAction.RequestPermission -> {
-                permissionLauncher.launch(arrayOf(action.permission))
+                permissionLauncher.launch(requested)
             }
 
             is RecoveryAction.OpenSettings -> {
@@ -153,13 +155,14 @@ fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
         permissionRequested &&
             !hasPermissions &&
             required.any { permission ->
-                activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+                !hasAllPermissions(context, listOf(permission)) &&
+                    activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
             }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = screenListPadding(insets),
+        verticalArrangement = Arrangement.spacedBy(SegmentedRowSpacing),
     ) {
         if (!state.available) {
             item {
@@ -248,6 +251,7 @@ fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
         }
 
         item { CurrentConnectionCard(state = state) }
+        item { DeviceInformationCard(state.device) }
 
         item {
             Row(
@@ -281,7 +285,7 @@ fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
         }
 
         if (mode == 1) {
-            item { ChannelChartCard(aps = state.aps) }
+            item { ChannelChartCard(aps = state.aps, currentBssid = state.current?.bssid) }
         }
 
         if (state.aps.isEmpty()) {
@@ -307,14 +311,32 @@ fun WifiScreen(viewModel: WifiViewModel = viewModel()) {
             }
         } else if (mode == 0) {
             item { Text(stringResource(R.string.wifi_ap_count, state.aps.size), style = MaterialTheme.typography.titleSmall) }
-            items(state.aps, key = { it.bssid }) { ap ->
-                ApRow(ap = ap, onClick = { viewModel.select(ap.bssid) })
+            itemsIndexed(state.aps, key = { _, ap -> ap.bssid }) { index, ap ->
+                ApRow(
+                    ap = ap,
+                    first = index == 0,
+                    last = index == state.aps.lastIndex,
+                    onClick = { onAp(ap.bssid) },
+                    modifier = titleModifier(ap.bssid),
+                    isCurrent = ap.bssid == state.current?.bssid,
+                )
             }
         }
     }
 
-    state.selected()?.let { ap ->
-        ApDetailDialog(ap = ap, onDismiss = viewModel::clearSelection)
+}
+
+@Composable
+private fun DeviceInformationCard(device: WifiDeviceSnapshot?) {
+    val unavailable = stringResource(R.string.detail_unavailable)
+    SectionCard(title = stringResource(R.string.wifi_device_title)) {
+        KeyValueRow(stringResource(R.string.wifi_device_name), device?.name ?: unavailable)
+        KeyValueRow(stringResource(R.string.wifi_device_brand), device?.brand ?: unavailable)
+        val notExposed = stringResource(R.string.wifi_system_not_exposed)
+        KeyValueRow(stringResource(R.string.wifi_device_chip), notExposed)
+        KeyValueRow(stringResource(R.string.wifi_device_modem), notExposed)
+        device?.systemOnChip?.let { KeyValueRow(stringResource(R.string.wifi_device_soc), it) }
+        device?.basebandFirmware?.let { KeyValueRow(stringResource(R.string.wifi_device_radio), it, mono = true) }
     }
 }
 
@@ -345,42 +367,89 @@ private fun CurrentConnectionCard(state: WifiUiState) {
         if (current.hiddenSsid) {
             InlineBadge(stringResource(R.string.error_wifi_ssid_redacted))
         }
-        current.bssid?.let { KeyValueRow(stringResource(R.string.wifi_bssid), it, mono = true) }
+        val unavailable = stringResource(R.string.detail_unavailable)
         KeyValueRow(
-            stringResource(R.string.wifi_link_speed),
-            current.linkSpeedMbps?.let { "$it Mbps" } ?: "—",
+            stringResource(R.string.wifi_signal_strength),
+            current.rssi?.let { "$it dBm" } ?: unavailable,
             mono = true,
         )
-        current.frequencyMhz?.let { freq ->
-            val channel = state.currentChannel
-            KeyValueRow(
-                stringResource(R.string.wifi_frequency),
-                if (channel != null) {
-                    stringResource(R.string.wifi_frequency_channel, freq, channel.channel.toInt(), channel.band)
-                } else {
-                    "$freq MHz"
-                },
-                mono = true,
-            )
-        }
+        KeyValueRow(
+            stringResource(R.string.wifi_link_speed),
+            current.linkSpeedMbps?.let { "$it Mbps" } ?: unavailable,
+            mono = true,
+        )
+        KeyValueRow(stringResource(R.string.wifi_current_security), connectionSecurityLabel(current.securityType))
+        KeyValueRow(
+            stringResource(R.string.wifi_mac_address),
+            current.macAddress ?: stringResource(R.string.wifi_mac_unavailable),
+            mono = true,
+        )
+        KeyValueRow(stringResource(R.string.wifi_bssid), current.bssid ?: unavailable, mono = true)
+        KeyValueRow(
+            stringResource(R.string.wifi_ipv4_address),
+            current.ipv4Addresses.joinToString("\n").ifEmpty { unavailable },
+            mono = true,
+        )
+        KeyValueRow(
+            stringResource(R.string.wifi_ipv6_address),
+            current.ipv6Addresses.joinToString("\n").ifEmpty { unavailable },
+            mono = true,
+        )
         KeyValueRow(
             stringResource(R.string.wifi_standard),
             standardLabel(current.wifiStandard ?: -1, state.currentChannel?.band),
         )
+        val channel = state.currentChannel
+        KeyValueRow(
+            stringResource(R.string.wifi_frequency),
+            when {
+                current.frequencyMhz == null -> unavailable
+                channel != null ->
+                    stringResource(
+                        R.string.wifi_frequency_channel,
+                        current.frequencyMhz,
+                        channel.channel.toInt(),
+                        channel.band,
+                    )
+                else -> "${current.frequencyMhz} MHz"
+            },
+            mono = true,
+        )
+    }
+}
+
+@Composable
+private fun connectionSecurityLabel(type: Int?): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return stringResource(R.string.detail_unavailable)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && type == WifiInfo.SECURITY_TYPE_DPP) return "DPP"
+    return when (type) {
+        WifiInfo.SECURITY_TYPE_SAE -> "WPA3-Personal"
+        WifiInfo.SECURITY_TYPE_PSK -> "WPA/WPA2-Personal"
+        WifiInfo.SECURITY_TYPE_EAP -> "WPA/WPA2-Enterprise"
+        WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE -> "WPA3-Enterprise"
+        WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT -> "WPA3-Enterprise (192-bit)"
+        WifiInfo.SECURITY_TYPE_OWE -> "OWE"
+        WifiInfo.SECURITY_TYPE_WEP -> "WEP"
+        WifiInfo.SECURITY_TYPE_WAPI_PSK -> "WAPI-PSK"
+        WifiInfo.SECURITY_TYPE_WAPI_CERT -> "WAPI-CERT"
+        WifiInfo.SECURITY_TYPE_OSEN -> "OSEN"
+        WifiInfo.SECURITY_TYPE_PASSPOINT_R1_R2 -> "Passpoint R1/R2"
+        WifiInfo.SECURITY_TYPE_PASSPOINT_R3 -> "Passpoint R3"
+        WifiInfo.SECURITY_TYPE_OPEN -> stringResource(R.string.wifi_security_open)
+        else -> stringResource(R.string.detail_unavailable)
     }
 }
 
 @Composable
 private fun ApRow(
     ap: WifiApUi,
+    first: Boolean,
+    last: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier,
+    isCurrent: Boolean,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(16.dp),
-        shadowElevation = 1.dp,
-    ) {
+    SegmentedRow(first = first, last = last, onClick = onClick) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -393,9 +462,9 @@ private fun ApRow(
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                        modifier = modifier.weight(1f, fill = false),
                     )
-                    if (ap.isCurrent) {
+                    if (isCurrent) {
                         Spacer(Modifier.width(6.dp))
                         InlineBadge(stringResource(R.string.wifi_badge_current))
                     }
@@ -428,17 +497,34 @@ private fun ApRow(
 }
 
 @Composable
-private fun ApDetailDialog(
-    ap: WifiApUi,
-    onDismiss: () -> Unit,
+internal fun WifiDetailScreen(
+    bssid: String,
+    onBack: () -> Unit,
+    modifier: Modifier,
+    viewModel: WifiViewModel = viewModel(),
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val current = state.aps.firstOrNull { it.bssid == bssid }
+    var last by remember(bssid) { mutableStateOf<WifiApUi?>(null) }
+    SideEffect { if (current != null) last = current }
+    val ap = current ?: last
+    ScreenChrome(title = stringResource(R.string.wifi_detail_title), onBack = onBack) { insets ->
+        if (ap == null) {
+            EmptyState(
+                title = stringResource(R.string.detail_unavailable),
+                subtitle = bssid,
+                modifier = Modifier.padding(insets).padding(16.dp),
+            )
+        } else {
             Column(
-                modifier = Modifier.padding(20.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(screenListPadding(insets)),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(ap.ssid, style = MaterialTheme.typography.headlineSmall)
+                Text(ap.ssid, modifier = modifier, style = MaterialTheme.typography.headlineSmall)
                 Text(ap.bssid, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 HorizontalDivider()
                 KeyValueRow(stringResource(R.string.wifi_ap_security), ap.security)
@@ -459,16 +545,13 @@ private fun ApDetailDialog(
                 SectionCard(title = stringResource(R.string.wifi_ap_capabilities)) {
                     MonoText(ap.capabilities)
                 }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-                }
             }
         }
     }
 }
 
 @Composable
-private fun ChannelChartCard(aps: List<WifiApUi>) {
+private fun ChannelChartCard(aps: List<WifiApUi>, currentBssid: String?) {
     var bandIndex by rememberSaveable { mutableIntStateOf(0) }
     val bands = listOf("2.4G", "5G", "6G")
     SectionCard(title = stringResource(R.string.wifi_channel_chart_title)) {
@@ -499,6 +582,7 @@ private fun ChannelChartCard(aps: List<WifiApUi>) {
                 }
             ChannelChart(
                 aps = filtered,
+                currentBssid = currentBssid,
                 range = range,
                 modifier = Modifier.fillMaxWidth().height(180.dp),
             )
@@ -520,6 +604,7 @@ private fun ChannelChartCard(aps: List<WifiApUi>) {
 private fun ChannelChart(
     aps: List<WifiApUi>,
     range: Pair<Float, Float>,
+    currentBssid: String?,
     modifier: Modifier = Modifier,
 ) {
     val primary = MaterialTheme.colorScheme.primary
@@ -546,7 +631,7 @@ private fun ChannelChart(
             val barHeight = size.height * 0.82f * strength
             val left = (centerX - barWidth / 2f).coerceIn(0f, size.width - barWidth)
             drawRoundRect(
-                color = primary.copy(alpha = if (ap.isCurrent) 0.85f else 0.45f),
+                color = primary.copy(alpha = if (ap.bssid == currentBssid) 0.85f else 0.45f),
                 topLeft = Offset(left, size.height - barHeight),
                 size = Size(barWidth, barHeight),
                 cornerRadius = CornerRadius(4.dp.toPx()),

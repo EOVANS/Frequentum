@@ -11,6 +11,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
+    val welcomeCompleted: Boolean = false,
 )
 
 /** Small local preference store; no network, no analytics. */
@@ -30,6 +31,7 @@ class SettingsStore(
                     ThemeMode.valueOf(preferences.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name)!!)
                 }.getOrDefault(ThemeMode.SYSTEM),
             dynamicColor = preferences.getBoolean(KEY_DYNAMIC, true),
+            welcomeCompleted = preferences.getBoolean(KEY_WELCOME_COMPLETED, false),
         )
 
     fun setThemeMode(mode: ThemeMode) {
@@ -42,7 +44,13 @@ class SettingsStore(
         _settings.value = _settings.value.copy(dynamicColor = enabled)
     }
 
+    fun completeWelcome() {
+        preferences.edit { putBoolean(KEY_WELCOME_COMPLETED, true) }
+        _settings.value = _settings.value.copy(welcomeCompleted = true)
+    }
+
     private companion object {
+        const val KEY_WELCOME_COMPLETED = "welcome_completed"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_DYNAMIC = "dynamic_color"
     }
